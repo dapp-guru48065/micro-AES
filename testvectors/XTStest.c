@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "../micro_aes.h"
 
@@ -31,8 +30,8 @@ static void bytes2str(const uint8_t* bytes, char* str, size_t len)
 
 static int ciphertest(uint8_t* key, uint8_t* iv, uint8_t* p, uint8_t* c, uint8_t n, char* r)
 {
-    char sk[70], si[40], sp[70], sc[70], msg[30];
     int false_negative = (n == 17 && (p[16] & 0x1F) == 0 && (c[16] & 0x1F) == 0);
+    char sk[70], si[40], sp[70], sc[70], msg[30];
     uint8_t tmp[32], t = 0;
     sprintf(msg, "%s", "success");
 
@@ -59,8 +58,9 @@ static int ciphertest(uint8_t* key, uint8_t* iv, uint8_t* p, uint8_t* c, uint8_t
 
 int main()
 {
-    int n = 0, m = 0, pass = 0, df = 0, ef = 0;
-    char buffer[256], *value;
+    const char *linehdr[] = { "Key = ", "i = ", "PT = ", "CT = " };
+    char buffer[0x800], *value = "";
+    int i, n = 0, pass = 0, df = 0, ef = 0;
     uint8_t key[32], iv[16], p[32], c[32], s = 0;
     FILE *fp, *fs, *ferr;
 
@@ -79,38 +79,49 @@ int main()
     {
         buffer[strcspn(buffer, "\n")] = 0;
         if (strlen(buffer) < 4 || !strcspn(buffer, "=")) continue;
-        if (strcspn(buffer, "Key =") == 0)
+        for (i = 0; i < 4; i++)
         {
-            value = strrchr(buffer, ' ');
-            str2bytes(value + 1, key);
-        }
-        else if (strcspn(buffer, "i =") == 0)
-        {
-            value = strrchr(buffer, ' ');
-            str2bytes(value + 1, iv);
-        }
-        else if (buffer[1] == 'T' && (buffer[0] == 'P' || buffer[0] == 'C'))
-        {
-            value = strrchr(buffer, ' '); ++n;
-            s = strlen(value + 1) / 2;
-            str2bytes(value + 1, buffer[0] == 'P' ? p : c);
-        }
-        if (n == m + 2)
-        {
-            char report[640];
-            m = ciphertest(key, iv, p, c, s, report);
-            if (m == 0)
+            if (strncmp(buffer, linehdr[i], strlen(linehdr[i])) == 0)
             {
-                fprintf(fs, "%s\n", report);
+                value = strrchr(buffer, ' ');
+                break;
+            }
+        }
+        switch (i)
+        {
+        case 0:
+            str2bytes(value + 1, key);
+            break;
+        case 1:
+            str2bytes(value + 1, iv);
+            break;
+        case 2:
+            s = strlen(value + 1) / 2;
+            str2bytes(value + 1, p);
+            ++n;
+            break;
+        case 3:
+            str2bytes(value + 1, c);
+            ++n;
+            break;
+        default:
+            continue;
+        }
+        if (n == 2)
+        {
+            n = ciphertest(key, iv, p, c, s, buffer);
+            if (n == 0)
+            {
+                fprintf(fs, "%s\n", buffer);
                 ++pass;
             }
             else
             {
-                fprintf(ferr, "%s\n", report); /* test has failed :(( */
-                if (m & 1) ++ef;
-                if (m & 2) ++df;
+                fprintf(ferr, "%s\n", buffer); /* test has failed :(( */
+                if (n & 1) ++ef;
+                if (n & 2) ++df;
+                n = 0;
             }
-            m = n;
         }
     }
     printf ("test cases: %d\nsuccessful: %d\nfailed encrypt: %d, failed decrypt: %d\n",
