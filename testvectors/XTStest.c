@@ -1,3 +1,13 @@
+/*
+ ==============================================================================
+ Name        : XTStest.c
+ Author      : polfosol
+ Version     : 2.0.0.0
+ Copyright   : copyright © 2022 - polfosol
+ Description : illustrating how the NIST's vectors for AES-XTS mode are used
+ ==============================================================================
+ */
+
 #include <stdio.h>
 #include <string.h>
 #include "../micro_aes.h"
@@ -60,8 +70,8 @@ int main()
 {
     const char *linehdr[] = { "Key = ", "i = ", "PT = ", "CT = " };
     char buffer[0x800], *value = "";
-    int i, n = 0, pass = 0, df = 0, ef = 0;
-    uint8_t key[32], iv[16], p[32], c[32], s = 0;
+    size_t i, n = 0, pass = 0, df = 0, ef = 0, s = 0;
+    uint8_t key[32], iv[16], p[32], c[32];
     FILE *fp, *fs, *ferr;
 
     fp = fopen(TESTFILEPATH, "r");
